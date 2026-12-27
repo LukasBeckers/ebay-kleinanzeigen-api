@@ -37,6 +37,20 @@ class TestLegacyLayoutParsing:
         assert listing["url"].startswith("https://www.kleinanzeigen.de")
         assert not article_is_modern_layout(article)
 
+    def test_card_href_that_is_not_a_listing_path_is_dropped(self):
+        listing = raw_fields_to_listing(
+            {
+                "adid": "1",
+                "href": "@not-kleinanzeigen.example/s-anzeige/1",
+                "title": "Bike",
+                "price": "10 €",
+                "description": "",
+                "posted_at_raw": "",
+                "location_raw": "",
+            }
+        )
+        assert listing is None
+
 
 class TestModernLayoutParsing:
     def test_modern_fixture_has_no_ad_listitem(self, modern_layout_fixture_html):

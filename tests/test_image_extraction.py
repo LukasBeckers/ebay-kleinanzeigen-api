@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from libs.websites.kleinanzeigen import extract_gallery_image_urls
+from libs.websites.kleinanzeigen import extract_gallery_image_urls, gallery_image_url
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -70,3 +70,16 @@ class TestExtractGalleryImageUrls:
         """Some sold-out listings ship the container but no children."""
         html = '<html><body><div class="vip-image-gallery"></div></body></html>'
         assert extract_gallery_image_urls(html) == []
+
+    def test_drops_a_gallery_url_that_is_not_on_the_image_host(self):
+        kept = "https://img.kleinanzeigen.de/api/v1/prod-ads/images/aa/bb?rule=$_59.AUTO"
+        html = (
+            '<div class="vip-image-gallery"><div class="galleryimage-element">'
+            '<img data-imgsrc="https://not-kleinanzeigen.example/a?rule=$_59.AUTO">'
+            '<img data-imgsrc="https://user:secret@img.kleinanzeigen.de/api/v1/x?rule=$_59.AUTO">'
+            f'<img data-imgsrc="{kept}">'
+            "</div></div>"
+        )
+        assert extract_gallery_image_urls(html) == [kept]
+        assert gallery_image_url("https://not-kleinanzeigen.example/a?rule=$_59.AUTO") is None
+        assert "secret" not in "".join(extract_gallery_image_urls(html))

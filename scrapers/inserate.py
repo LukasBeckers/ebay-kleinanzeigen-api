@@ -3,7 +3,11 @@ import time
 import random
 from fastapi import HTTPException
 
-from scrapers.url_builder import build_search_url_template, substitute_page
+from scrapers.url_builder import (
+    build_search_url_template,
+    listing_url_from_card_href,
+    substitute_page,
+)
 
 from utils.browser import PlaywrightManager, OptimizedPlaywrightManager
 from utils.performance import PageMetrics, track_page_performance
@@ -49,12 +53,12 @@ async def get_ads(page):
                     "p.aditem-main--middle--description"
                 )
                 description_text = await description.inner_text() if description else ""
-                if data_adid and data_href:
-                    data_href = f"https://www.kleinanzeigen.de{data_href}"
+                safe_url = listing_url_from_card_href(data_href)
+                if data_adid and safe_url:
                     results.append(
                         {
                             "adid": data_adid,
-                            "url": data_href,
+                            "url": safe_url,
                             "title": title_text,
                             "price": price_text,
                             "description": description_text,

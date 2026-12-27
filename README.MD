@@ -62,6 +62,11 @@ uvicorn main:app --reload
 
 The API will be available at `http://localhost:8000`
 
+Search-card `data-href` values are turned into listing URLs only when they
+are a `/s-anzeige/` path on `www.kleinanzeigen.de`. Gallery `data-imgsrc`
+values are returned only for `https://img.kleinanzeigen.de`. Anything else
+is dropped before it is stored or fetched.
+
 ### Browser recycle
 
 The shared Playwright Chromium is **fully restarted every 10 000 scrape

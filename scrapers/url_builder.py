@@ -2,7 +2,7 @@
 
 Kept free of Playwright / async / side effects so it's trivially unit-testable.
 """
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 BASE_URL = "https://www.kleinanzeigen.de"
 
@@ -54,6 +54,37 @@ def listing_detail_url(listing_id: str) -> str:
     """Detail URL for one listing id. The id stays a single path segment."""
     _path_token(listing_id, "listing id")
     return f"{BASE_URL}/s-anzeige/{listing_id}"
+
+
+def listing_url_from_card_href(href: object) -> str | None:
+    """Listing URL for a search-card ``data-href``.
+
+    The attribute is copied from the results page. Joining it onto the
+    origin is safe only when it is a single ``/s-anzeige/`` path. A value
+    that does not start with ``/`` is parsed as userinfo, and the host
+    becomes the name after ``@``.
+    """
+    if not isinstance(href, str) or not href.startswith("/") or href.startswith("//"):
+        return None
+    if any(ord(ch) < 32 or ch in "@\\" for ch in href):
+        return None
+    if not href.startswith("/s-anzeige/"):
+        return None
+    segments = [segment for segment in href.split("?", 1)[0].split("#", 1)[0].split("/") if segment]
+    if any(segment in {".", ".."} for segment in segments):
+        return None
+    url = f"{BASE_URL}{href}"
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower().rstrip(".")
+    if (
+        parts.scheme != "https"
+        or host != "www.kleinanzeigen.de"
+        or parts.username is not None
+        or parts.password is not None
+        or parts.port not in (None, 443)
+    ):
+        return None
+    return url
 
 
 def _attribute_suffix(attribute_filters: dict[str, str] | None) -> str:

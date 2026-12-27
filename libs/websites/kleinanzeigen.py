@@ -1,4 +1,6 @@
 from typing import Dict, List, Optional, Union, Any
+from urllib.parse import urlsplit
+
 from bs4 import BeautifulSoup
 from playwright.async_api import Page, ElementHandle
 
@@ -23,6 +25,33 @@ async def get_elements_content(page: Page, selector: str) -> List[str]:
 # ``?rule=$_59.AUTO`` (large viewport-sized image).  We keep only the large
 # variant so the returned list is one URL per actual photo.
 _LARGE_IMAGE_RULE = "?rule=$_59.AUTO"
+_GALLERY_HOST = "img.kleinanzeigen.de"
+
+
+def gallery_image_url(value: object) -> str | None:
+    """Large gallery URL that stays on the Kleinanzeigen image host.
+
+    ``data-imgsrc`` is copied from the listing page. A value on another
+    host, or one that carries userinfo, is not returned and is not fetched.
+    """
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if _LARGE_IMAGE_RULE not in text:
+        return None
+    if any(ord(ch) < 32 or ch in "@\\" for ch in text):
+        return None
+    parts = urlsplit(text)
+    host = (parts.hostname or "").lower().rstrip(".")
+    if (
+        parts.scheme != "https"
+        or host != _GALLERY_HOST
+        or parts.username is not None
+        or parts.password is not None
+        or parts.port not in (None, 443)
+    ):
+        return None
+    return text
 
 
 def extract_gallery_image_urls(html: str) -> List[str]:
@@ -55,10 +84,8 @@ def extract_gallery_image_urls(html: str) -> List[str]:
     urls: List[str] = []
     seen = set()
     for img in container.select(".galleryimage-element img[data-imgsrc]"):
-        url = img.get("data-imgsrc") or ""
-        if _LARGE_IMAGE_RULE not in url:
-            continue  # drop the doubled-up thumb-rule variants
-        if url in seen:
+        url = gallery_image_url(img.get("data-imgsrc") or "")
+        if url is None or url in seen:
             continue
         seen.add(url)
         urls.append(url)

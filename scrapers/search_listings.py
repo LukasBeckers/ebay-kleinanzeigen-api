@@ -129,9 +129,14 @@ def normalize_price_text(price_text: str) -> str:
     return price_text.replace("€", "").replace("VB", "").replace(".", "").strip()
 
 
-def raw_fields_to_listing(raw: dict[str, Any]) -> dict[str, Any]:
+def raw_fields_to_listing(raw: dict[str, Any]) -> dict[str, Any] | None:
     from scrapers.dates import parse_listing_date
     from scrapers.locations import parse_location
+    from scrapers.url_builder import listing_url_from_card_href
+
+    url = listing_url_from_card_href(raw.get("href"))
+    if url is None:
+        return None
 
     posted_at_raw = raw.get("posted_at_raw", "")
     location_raw = raw.get("location_raw", "")
@@ -139,7 +144,7 @@ def raw_fields_to_listing(raw: dict[str, Any]) -> dict[str, Any]:
 
     return {
         "adid": raw["adid"],
-        "url": f"https://www.kleinanzeigen.de{raw['href']}",
+        "url": url,
         "title": raw.get("title", ""),
         "price": normalize_price_text(raw.get("price", "")),
         "description": raw.get("description", ""),
