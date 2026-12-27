@@ -8,6 +8,7 @@ from scrapers.url_builder import (
     build_search_url,
     build_search_url_template,
     listing_detail_url,
+    listing_url_from_card_href,
     substitute_page,
 )
 
@@ -352,3 +353,13 @@ class TestPathConfinement:
             listing_detail_url("2674165671")
             == "https://www.kleinanzeigen.de/s-anzeige/2674165671"
         )
+
+    def test_card_href_that_is_not_a_path_does_not_change_host(self):
+        hostile = "@not-kleinanzeigen.example/s-anzeige/1"
+        assert listing_url_from_card_href(hostile) is None
+        built = listing_url_from_card_href("/s-anzeige/bike/2674165671")
+        assert built == "https://www.kleinanzeigen.de/s-anzeige/bike/2674165671"
+        assert "not-kleinanzeigen.example" not in (built or "")
+
+    def test_card_href_with_a_parent_segment_is_rejected(self):
+        assert listing_url_from_card_href("/s-anzeige/../secret") is None
